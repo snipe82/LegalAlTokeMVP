@@ -1,0 +1,214 @@
+### Variables Globales
+@hostname = localhost
+@port = 4242
+@baseUrl = http://{{hostname}}:{{port}}/api
+
+### 1. Test de Salud del Servidor (Health Check)
+GET {{baseUrl}}/health
+Content-Type: application/json
+
+###
+
+### 2. Guardar un Borrador (Contrato de Alquiler)
+# Simulamos que el usuario "Juan" (ID: 1) está llenando sus datos pero aún no paga ni envía a revisión.
+POST {{baseUrl}}/documentos
+Content-Type: application/json
+
+{
+  "usuario_id": 1,
+  "codigo_tramite": "ALQUILER",
+  "enviar_a_revision": false,
+  "datos_formulario": {
+    "arrendador_nombre": "Carlos Alcántara",
+    "arrendador_dni": "00112233",
+    "arrendatario_nombre": "Gisela Valcárcel",
+    "arrendatario_dni": "44556677",
+    "monto_alquiler_soles": 1500,
+    "direccion_inmueble": "Av. Larco 123, Miraflores, Lima",
+    "duracion_meses": 12
+  }
+}
+
+###
+
+### 3. Crear y Enviar a Revisión (Constitución de Empresa - SAC)
+# Aquí el usuario ya dio clic en "Generar y Enviar al Abogado". Cambia el estado a 'pendiente_revision'.
+POST {{baseUrl}}/documentos
+Content-Type: application/json
+
+{
+  "usuario_id": 1,
+  "codigo_tramite": "SAC_CONSTITUCION",
+  "enviar_a_revision": true,
+  "datos_formulario": {
+    "razon_social_sugerida": "Emprendimientos Al Toke S.A.C.",
+    "capital_social_soles": 5000,
+    "gerente_general": "Carlos Alcántara",
+    "numero_socios": 2,
+    "actividad_principal": "Venta de comida y delivery"
+  }
+}
+
+###
+
+### 4. Panel del Abogado: Ver documentos pendientes de revisión
+# El abogado filtra por su rol para ver qué casos peruanos tiene en cola para visar.
+GET {{baseUrl}}/documentos?rol=abogado
+Content-Type: application/json
+
+###
+
+### 5. Panel del Cliente: Ver mis trámites propios
+# El usuario Juan (ID: 1) entra a su perfil para ver el estado de sus trámites ('borrador' y 'pendiente_revision').
+GET {{baseUrl}}/documentos?rol=cliente&usuario_id=1
+Content-Type: application/json
+
+
+###
+
+### 6. Abogado Observa el documento (Ej: Falta aclarar objeto social)
+# La abogada (ID: 2) revisa el documento ID: 3 y encuentra un error.
+PATCH {{baseUrl}}/documentos/3/revision
+Content-Type: application/json
+
+{
+  "abogado_id": 2,
+  "nuevo_estado": "observado",
+  "comentarios_abogado": "El nombre 'Emprendimientos Al Toke S.A.C.' ya está registrado en SUNARP. Por favor, ingresa dos opciones alternativas de nombre."
+}
+
+###
+
+### 7. Abogado Aprueba el documento (Flujo feliz)
+# Imaginemos que el cliente corrigió o la abogada le da el visto bueno final.
+PATCH {{baseUrl}}/documentos/3/revision
+Content-Type: application/json
+
+{
+  "abogado_id": 2,
+  "nuevo_estado": "aprobado",
+  "comentarios_abogado": "Todo conforme. Documento visado y listo para descargar y presentar a la Notaría."
+}
+
+###
+
+### 8. Descargar Contrato de Alquiler Real en Word (.docx)
+# Recuerda que el ID: 1 es el contrato de alquiler que guardamos al principio.
+GET {{baseUrl}}/documentos/1/descargar
+
+
+### 9. Crear Borrador de Constitución de Empresa (SAC)
+POST {{baseUrl}}/documentos
+Content-Type: application/json
+
+{
+  "usuario_id": 1,
+  "codigo_tramite": "SAC_CONSTITUCION",
+  "con_revision": true,
+  "datos_formulario": {
+    "razon_social_sugerida": "Innovaciones Peru S.A.C.",
+    "capital_social_soles": 3500,
+    "gerente_general": "Juan Perez",
+    "gerente_dni": "12345678",
+    "actividad_principal": "Desarrollo de software y consultoría tecnológica"
+  }
+}
+
+###
+
+### 10. Crear Borrador de Carta Notarial
+POST {{baseUrl}}/documentos
+Content-Type: application/json
+
+{
+  "usuario_id": 1,
+  "codigo_tramite": "CARTA_NOTARIAL",
+  "con_asesoria": true,
+  "datos_formulario": {
+    "acreedor_nombre": "Juan Perez",
+    "deudor_nombre": "Constructora Incumplida S.A.C.",
+    "deudor_direccion": "Av. Javier Prado 456, San Isidro, Lima",
+    "monto_deuda_soles": 8500,
+    "origen_deuda": "Factura por servicios de consultoría N° F001-098"
+  }
+}
+
+###
+
+### 11. Pedir Vista Previa HTML de la Carta Notarial (ID: 5 o el ID que te genere)
+# Recuerda cambiar el ID en la URL de acuerdo al ID que te devuelva el paso anterior.
+GET {{baseUrl}}/documentos/4/preview
+
+### 12. Simular Pago Exitoso del Documento (Ej: ID 4)
+# Esto simula que MercadoPago nos mandó el aviso de cobro exitoso.
+POST {{baseUrl}}/pagos/4/confirmar
+Content-Type: application/json
+
+### 13. Simular Pago de Contrato de Alquiler (ID: 1)
+POST {{baseUrl}}/pagos/1/confirmar
+Content-Type: application/json
+
+
+### 14. Registro de un Nuevo Cliente (Onboarding)
+POST {{baseUrl}}/auth/registro
+Content-Type: application/json
+
+{
+  "nombre": "Arturo Gonzales",
+  "email": "arturo.mype@gmail.com",
+  "telefono": "987654321",
+  "password": "miPasswordSeguro123"
+}
+
+###
+
+### 15. Login del Cliente Recién Creado
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "arturo.mype@gmail.com",
+  "password": "miPasswordSeguro123"
+}
+
+### 16. Cerrar Sesión (Borrando Cookies)
+POST {{baseUrl}}/auth/logout
+Content-Type: application/json
+
+### 17. Registro con Cumplimiento Legal (Datos Personales)
+POST {{baseUrl}}/auth/registro
+Content-Type: application/json
+
+{
+  "nombre": "María Empresa",
+  "email": "maria.legal@gmail.com",
+  "telefono": "988776655",
+  "password": "miPasswordSeguro123",
+  "acepta_tratamiento_datos": true
+}
+
+### PAGOS - Simulación de Flujo Completo MOCK Niubiz
+### 1. El Frontend pide iniciar un pago (Obtiene SessionToken)
+GET {{baseUrl}}/pagos/1/sesion
+# Requiere que estés logueado previamente y tengas la cookie
+
+### 2. El Frontend envía el token de transacción tras "cobrar" en su pantalla
+POST {{baseUrl}}/pagos/1/autorizar
+Content-Type: application/json
+
+{
+  "transactionToken": "mock_token_tarjeta_123456"
+}
+
+### 3. Simulacro de Niubiz avisando al Webhook en segundo plano (No necesita Cookie)
+POST {{baseUrl}}/pagos/webhook
+Content-Type: application/json
+
+{
+  "action": "payment.success",
+  "data": {
+    "transaction_id": "987654321",
+    "amount": 50.00,
+    "status": "paid"
+  }
+}
