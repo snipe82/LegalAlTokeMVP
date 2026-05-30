@@ -34,7 +34,19 @@ export default function AuthForm({ onAuthExitoso }) {
       // Pasamos el usuario autenticado al componente padre
       onAuthExitoso(respuesta.data.usuario);
     } catch (error) {
-      setErrorServidor(error.response?.data?.mensaje || 'Error al conectar con el servidor.');
+      // 🕵️‍♂️ DIAGNÓSTICO: Abre la consola (F12) para auditar la estructura exacta del Backend
+      console.log("🔴 RESPUESTA DEL BACKEND:", error.response);
+      console.log("📦 DATA DEL BACKEND:", error.response?.data);
+
+      // Evaluación exhaustiva de posibles propiedades del JSON
+      const mensajeReal = 
+        error.response?.data?.error ||        // Opción recomendada por el back
+        error.response?.data?.message ||      // Estándar nativo en inglés
+        error.response?.data?.mensaje ||      // Respaldo en español
+        (typeof error.response?.data === 'string' ? error.response.data : null) || // En caso de texto plano
+        'Error al conectar con el servidor.'; // Fallback final de seguridad
+
+      setErrorServidor(mensajeReal);
     } finally {
       setCargando(false);
     }
@@ -55,7 +67,7 @@ export default function AuthForm({ onAuthExitoso }) {
       </div>
 
       {errorServidor && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg text-center">
+        <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg text-center font-medium animate-fade-in">
           {errorServidor}
         </div>
       )}

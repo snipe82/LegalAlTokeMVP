@@ -212,3 +212,17 @@ Content-Type: application/json
     "status": "paid"
   }
 }
+### 1. Obtener Preguntas Frecuentes (Público)
+GET {{baseUrl}}/soporte/faqs
+Content-Type: application/json
+
+### 2. Enviar Feedback (Requiere Auth)
+POST {{baseUrl}}/soporte/feedback
+Content-Type: application/json
+Authorization: Bearer TU_TOKEN_AQUI
+
+{
+  "tipo": "bug",
+  "mensaje": "Probando el sistema de feedback desde mi cliente REST OTRA VEZ."
+}
+ 

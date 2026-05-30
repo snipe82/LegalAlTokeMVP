@@ -2,9 +2,10 @@ const db = require('../config/db');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
-// 1. Registro de Usuario (Onboarding) actualizado
+// ==============================================================================
+// 1. REGISTRO DE USUARIO (Onboarding)
+// ==============================================================================
 const registro = async (req, res) => {
-  // Ahora extraemos también acepta_tratamiento_datos
   const { nombre, email, telefono, password, rol, acepta_tratamiento_datos } = req.body;
 
   try {
@@ -18,7 +19,6 @@ const registro = async (req, res) => {
 
     const rolUsuario = rol === 'abogado' ? 'abogado' : 'cliente';
 
-    // Insertamos el usuario, dejando constancia de la aceptación y la hora exacta
     const nuevoUsuario = await db.query(
       `INSERT INTO usuarios (nombre, email, telefono, rol, password_hash, acepta_tratamiento_datos, fecha_aceptacion_datos) 
        VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP) 
@@ -37,13 +37,26 @@ const registro = async (req, res) => {
   }
 };
 
-// Modifica la función de LOGIN y agrega la de LOGOUT en src/controllers/authController.js
+// ==============================================================================
+// 2. INICIO DE SESIÓN (Login) - ¡ACTUALIZADO Y BLINDADO!
+// ==============================================================================
 const login = async (req, res) => {
-  const { email, password } = req.body;
+  console.log("📥 DATOS RECIBIDOS EN EL LOGIN:", req.body);
+  
+  // Mapeo tolerante a fallos (admite variables en inglés y español)
+  const email = req.body.email || req.body.correo;
+  const password = req.body.password || req.body.contrasena;
+
+  if (!email || !password) {
+    return res.status(400).json({ error: 'El correo y la contraseña son obligatorios.' });
+  }
 
   try {
     const usuarioRes = await db.query('SELECT * FROM usuarios WHERE email = $1', [email]);
+    
+    // 🔍 RADAR DE DIAGNÓSTICO 1: Si el correo no existe en tu PostgreSQL local
     if (usuarioRes.rows.length === 0) {
+      console.log(`❌ [Login Fallido]: El correo electrónico "${email}" NO existe en la base de datos.`);
       return res.status(401).json({ error: 'Credenciales inválidas.' });
     }
 
@@ -54,7 +67,10 @@ const login = async (req, res) => {
     }
 
     const passwordValido = await bcrypt.compare(password, usuario.password_hash);
+    
+    // 🔍 RADAR DE DIAGNÓSTICO 2: Si el correo existe pero la contraseña está mal digitada
     if (!passwordValido) {
+      console.log(`❌ [Login Fallido]: Contraseña incorrecta para el usuario "${email}".`);
       return res.status(401).json({ error: 'Credenciales inválidas.' });
     }
 
@@ -65,22 +81,23 @@ const login = async (req, res) => {
       { expiresIn: '24h' }
     );
 
-    // 🔒 LA MAGIA: Guardar el token en una cookie HttpOnly
+    // 🔒 AJUSTE DE COOKIE PARA ENTORNO DE TÚNELES HTTPS (Dev Tunnels)
     res.cookie('token', token, {
-      httpOnly: true, // Evita que JavaScript (frontend) acceda al token. Inmune a ataques XSS.
-      secure: false,  // Cambiar a 'true' en producción cuando tengamos HTTPS (en localhost va en false)
-      sameSite: 'lax', // Protege contra ataques CSRF
-      maxAge: 24 * 60 * 60 * 1000 // Tiempo de vida de la cookie coincidente con el JWT (24 horas en milisegundos)
+      httpOnly: true,    // Inmune a ataques XSS
+      secure: true,      // 🟢 True porque Dev Tunnels fuerza HTTPS y exige cookies seguras
+      sameSite: 'none',  // 🟢 'none' permite enviar la cookie entre el subdominio 5174 (Front) y 4242 (Back)
+      maxAge: 24 * 60 * 60 * 1000 // 24 horas
     });
 
-    // Ya NO enviamos el token en el cuerpo del JSON, va oculto y blindado en la cookie.
+    console.log(`🟢 [Login Exitoso]: Sesión iniciada correctamente para: ${email}`);
+
     res.json({
       mensaje: 'Login exitoso',
       usuario: {
         id: usuario.id,
         nombre: usuario.nombre,
         email: usuario.email,
-        rol: usuario.rol
+        role: usuario.rol
       }
     });
 
@@ -90,13 +107,15 @@ const login = async (req, res) => {
   }
 };
 
-// 3. Cerrar Sesión (Logout) - Limpiar la cookie del navegador
+// ==============================================================================
+// 3. CERRAR SESIÓN (Logout)
+// ==============================================================================
 const logout = async (req, res) => {
-  // Simplemente le decimos al navegador que borre la cookie 'token'
+  // Limpiamos la cookie usando los mismos parámetros de red compartida
   res.clearCookie('token', {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: false // Igual que en el login
+    sameSite: 'none',
+    secure: true
   });
   
   res.json({ mensaje: 'Sesión cerrada exitosamente.' });
@@ -105,5 +124,5 @@ const logout = async (req, res) => {
 module.exports = {
   registro,
   login,
-  logout // <-- No olvides exportarlo aquí abajo
+  logout
 };
