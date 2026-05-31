@@ -20,10 +20,14 @@ const normalizarDatosFormulario = (datos) => {
     arrendatario: datos.nombre_arrendatario || datos.nombreArrendatario || datos.arrendatario || datos.arrendatario_nombre || datos.arrendatarioNombre || datos.inquilino || datos.nombre_inquilino || '[NOMBRE ARRENDATARIO]',
     renta: datos.monto_renta || datos.montoRenta || datos.renta || datos.monto || '1,500.00',
     
-    // ✉️ VARIABLES CARTA NOTARIAL
-    remitente: datos.nombre_remitente || datos.nombreRemitente || datos.remitente || datos.remitenteNombre || datos.remitente_nombre || '[NOMBRE DEL REMITENTE]',
-    destinatario: datos.nombre_destinatario || datos.nombreDestinatario || datos.destinatario || datos.destinatarioNombre || datos.destinatario_nombre || '[NOMBRE DEL DESTINATARIO]',
-    monto: datos.monto_deuda || datos.montoDeuda || datos.monto || datos.monto_soles || '5,000.00'
+    // ✉️ VARIABLES CARTA NOTARIAL (¡REPARADAS Y PRECISAS!)
+    remitente: datos.remitente_nombre || datos.nombre_remitente || datos.nombreRemitente || datos.remitente || '[NOMBRE DEL REMITENTE]',
+    
+    // 🟢 Agregamos datos.deudor_nombre al inicio de la cadena
+    destinatario: datos.deudor_nombre || datos.nombre_destinatario || datos.nombreDestinatario || datos.destinatario || datos.nombre_deudor || '[NOMBRE DEL DESTINATARIO]',
+    
+    // 🟢 Agregamos datos.monto_deuda_soles al inicio de la cadena
+    monto: datos.monto_deuda_soles || datos.monto_deuda || datos.montoDeuda || datos.monto || '5,000.00'
   };
 };
 
